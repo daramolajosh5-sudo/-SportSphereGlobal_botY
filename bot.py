@@ -1,4 +1,5 @@
 import asyncio
+import html
 import logging
 import os
 import aiohttp
@@ -28,15 +29,15 @@ dp = Dispatcher()
 @dp.message(Command("start"))
 async def start_handler(message: types.Message):
     await message.answer(
-        "👋 **Welcome to SportSphere Global!**\n\n"
+        "👋 <b>Welcome to SportSphere Global!</b>\n\n"
         "Global sports news, live match updates, and real-time scores in multiple languages.\n\n"
-        "**Channel Auto-Poster Status:**\n"
-        f"• Target Channel: `{TARGET_CHANNEL or 'Not Configured'}`\n"
-        f"• Check Interval: `{POST_INTERVAL} seconds`\n\n"
+        "<b>Channel Auto-Poster Status:</b>\n"
+        f"• Target Channel: <code>{html.escape(TARGET_CHANNEL or 'Not Configured')}</code>\n"
+        f"• Check Interval: <code>{POST_INTERVAL} seconds</code>\n\n"
         "To enable auto-posting:\n"
-        "1. Add this bot as an **Admin** in your channel with **Post Messages** permissions.\n"
-        "2. Set your `TARGET_CHANNEL` environment variable on Railway.",
-        parse_mode="Markdown"
+        "1. Add this bot as an <b>Admin</b> in your channel with <b>Post Messages</b> permissions.\n"
+        "2. Set your <code>TARGET_CHANNEL</code> environment variable on Railway.",
+        parse_mode="HTML"
     )
 
 async def fetch_rss():
@@ -61,14 +62,15 @@ async def auto_post_loop():
                     if link not in seen_links:
                         seen_links.add(link)
                         
-                        title = latest.title
-                        summary = latest.summary[:200] + "..." if len(latest.summary) > 200 else latest.summary
+                        title = html.escape(latest.title)
+                        raw_summary = latest.get("summary", "")
+                        clean_summary = html.escape(raw_summary[:200] + "..." if len(raw_summary) > 200 else raw_summary)
                         
                         caption = (
-                            f"🏆 **SportSphere Global**\n\n"
-                            f"📌 **{title}**\n\n"
-                            f"{summary}\n\n"
-                            f"🌍 _Coverage by @SportSphereGlobal_bot_"
+                            f"🏆 <b>SportSphere Global</b>\n\n"
+                            f"📌 <b>{title}</b>\n\n"
+                            f"{clean_summary}\n\n"
+                            f"🌍 <i>Coverage by @SportSphereGlobal_bot</i>"
                         )
                         
                         keyboard = InlineKeyboardMarkup(
@@ -80,10 +82,10 @@ async def auto_post_loop():
                         await bot.send_message(
                             chat_id=TARGET_CHANNEL,
                             text=caption,
-                            parse_mode="Markdown",
+                            parse_mode="HTML",
                             reply_markup=keyboard
                         )
-                        logging.info(f"Posted article: {title}")
+                        logging.info(f"Successfully posted: {latest.title}")
 
         except Exception as e:
             logging.error(f"Auto-post error: {e}")
